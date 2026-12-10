@@ -1,0 +1,500 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Sekolah</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; }
+    .active-tab { background:#2563eb; color:white; }
+    button { transition: .2s; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+<div class="max-w-6xl mx-auto p-5 md:p-8">
+
+  <!-- HEADER -->
+  <header class="mb-8">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="bg-blue-600 text-white p-3 rounded-xl text-2xl">📚</div>
+      <div>
+        <h1 class="text-3xl font-bold text-blue-900">Absensi Sekolah</h1>
+        <p class="text-slate-500 text-sm">Sistem pencatatan kehadiran siswa</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION -->
+  <nav class="flex flex-wrap gap-2 mb-6">
+    <button onclick="showPage('attendance')" id="nav-attendance"
+      class="active-tab px-5 py-3 rounded-xl font-semibold">
+      📋 Absensi
+    </button>
+    <button onclick="showPage('classes')" id="nav-classes"
+      class="bg-white px-5 py-3 rounded-xl font-semibold">
+      🏫 Kelola Kelas
+    </button>
+    <button onclick="showPage('export')" id="nav-export"
+      class="bg-white px-5 py-3 rounded-xl font-semibold">
+      📊 Export Excel/CSV
+    </button>
+  </nav>
+
+  <!-- ATTENDANCE PAGE -->
+  <section id="page-attendance">
+
+    <div class="bg-white p-5 rounded-2xl shadow-sm mb-6">
+      <div class="flex flex-wrap justify-between items-center gap-4">
+        <div>
+          <h2 class="text-xl font-bold">Absensi Harian</h2>
+          <p class="text-sm text-slate-500">Kelola kehadiran siswa hari ini.</p>
+        </div>
+        <div>
+          <label class="text-sm font-semibold block mb-1">Pilih Tanggal</label>
+          <input type="date" id="datePicker"
+            class="border border-slate-200 rounded-lg p-2"
+            onchange="renderStudents()">
+        </div>
+      </div>
+    </div>
+
+    <!-- CLASS TABS -->
+    <div class="mb-5">
+      <h3 class="font-bold mb-3">Pilih Kelas</h3>
+      <div id="classTabs" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- STATISTICS -->
+    <div class="grid grid-cols-3 gap-3 mb-6">
+      <div class="bg-blue-100 p-4 rounded-xl">
+        <p class="text-sm text-blue-700">Total Siswa</p>
+        <h2 id="totalStudents" class="text-2xl font-bold">0</h2>
+      </div>
+      <div class="bg-green-100 p-4 rounded-xl">
+        <p class="text-sm text-green-700">Hadir</p>
+        <h2 id="totalPresent" class="text-2xl font-bold">0</h2>
+      </div>
+      <div class="bg-red-100 p-4 rounded-xl">
+        <p class="text-sm text-red-700">Tidak Hadir</p>
+        <h2 id="totalAbsent" class="text-2xl font-bold">0</h2>
+      </div>
+    </div>
+
+    <!-- STUDENT LIST -->
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+      <div class="p-5 border-b">
+        <h2 class="font-bold text-lg">Daftar Siswa</h2>
+        <p id="selectedClassLabel" class="text-sm text-slate-500"></p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-blue-50 text-blue-900">
+            <tr>
+              <th class="p-4">No</th>
+              <th class="p-4">Nama Siswa</th>
+              <th class="p-4">Jam</th>
+              <th class="p-4">Status</th>
+              <th class="p-4">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody id="studentList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="text-xs text-slate-400 mt-4">
+      ✓ Data absensi tersimpan otomatis di browser.
+    </p>
+  </section>
+
+  <!-- CLASS MANAGEMENT -->
+  <section id="page-classes" class="hidden">
+    <div class="bg-white p-6 rounded-2xl shadow-sm">
+      <h2 class="text-xl font-bold mb-4">Kelola Kelas</h2>
+
+      <div class="flex gap-2 mb-6">
+        <input id="newClass" placeholder="Nama kelas (contoh: XI IPA 1)"
+          class="border rounded-lg p-3 flex-1 min-w-0">
+        <button onclick="addClass()"
+          class="bg-blue-600 text-white px-5 rounded-lg font-semibold">
+          + Tambah
+        </button>
+      </div>
+
+      <div id="classManagement"></div>
+
+      <div id="studentManager" class="hidden mt-8 border-t pt-6">
+        <h3 id="managerTitle" class="font-bold text-lg mb-4"></h3>
+        <div class="flex gap-2 mb-4">
+          <input id="newStudent" placeholder="Nama siswa"
+            class="border rounded-lg p-3 flex-1 min-w-0">
+          <button onclick="addStudent()"
+            class="bg-blue-600 text-white px-4 rounded-lg">
+            Tambah
+          </button>
+        </div>
+        <div id="managedStudents"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPORT PAGE -->
+  <section id="page-export" class="hidden">
+    <div class="bg-white p-6 rounded-2xl shadow-sm">
+      <h2 class="text-xl font-bold mb-2">Export Data Absensi</h2>
+      <p class="text-slate-500 text-sm mb-6">
+        Unduh data kehadiran siswa dalam format CSV yang dapat dibuka menggunakan Microsoft Excel.
+      </p>
+
+      <label class="block font-semibold mb-2">Pilih Tanggal</label>
+      <input type="date" id="exportDate"
+        class="border rounded-lg p-3 mb-5 w-full">
+
+      <label class="block font-semibold mb-2">Pilih Kelas</label>
+      <select id="exportClass" class="border rounded-lg p-3 mb-6 w-full">
+        <option value="all">Semua Kelas</option>
+      </select>
+
+      <button onclick="exportCSV()"
+        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold w-full">
+        ↓ Download Data CSV
+      </button>
+
+      <p class="text-xs text-slate-400 mt-4">
+        File akan berisi nama siswa, kelas, tanggal, jam, status, dan keterangan.
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'absensi_sekolah_v1';
+
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  classes: {
+    "XI IPA 1": ["Andi", "Budi", "Citra", "Dina"],
+    "XI IPA 2": ["Eka", "Fajar", "Gita", "Hana"],
+    "XI IPS 1": ["Indra", "Joko", "Kirana", "Lina"]
+  },
+  attendance: {}
+};
+
+let selectedClass = Object.keys(data.classes)[0] || "";
+let managingClass = "";
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+document.getElementById('datePicker').value = today();
+document.getElementById('exportDate').value = today();
+
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function getRecord(date, cls, name) {
+  return data.attendance[date]?.[cls]?.[name] ||
+    {time:'-', status:'Belum Diisi', note:''};
+}
+
+function setRecord(name, field, value) {
+  const date = document.getElementById('datePicker').value;
+  if (!data.attendance[date]) data.attendance[date] = {};
+  if (!data.attendance[date][selectedClass])
+    data.attendance[date][selectedClass] = {};
+
+  const records = data.attendance[date][selectedClass];
+
+  if (!records[name]) records[name] = {
+    time:'-', status:'Belum Diisi', note:''
+  };
+
+  records[name][field] = value;
+  saveData();
+  renderStudents();
+}
+
+function setStatus(name, status) {
+  const time = new Date().toLocaleTimeString('id-ID', {
+    hour:'2-digit', minute:'2-digit', hour12:false
+  });
+
+  const date = document.getElementById('datePicker').value;
+  if (!data.attendance[date]) data.attendance[date] = {};
+  if (!data.attendance[date][selectedClass])
+    data.attendance[date][selectedClass] = {};
+
+  const records = data.attendance[date][selectedClass];
+
+  if (!records[name]) records[name] = {
+    time:'-', status:'Belum Diisi', note:''
+  };
+
+  records[name].status = status;
+  if (status === 'Hadir') records[name].time = time;
+
+  saveData();
+  renderStudents();
+}
+
+function renderStudents() {
+  const date = document.getElementById('datePicker').value;
+  const students = data.classes[selectedClass] || [];
+
+  document.getElementById('selectedClassLabel').textContent =
+    selectedClass || 'Belum ada kelas';
+
+  document.getElementById('totalStudents').textContent = students.length;
+
+  const present = students.filter(n =>
+    getRecord(date,selectedClass,n).status === 'Hadir').length;
+
+  const absent = students.filter(n =>
+    getRecord(date,selectedClass,n).status === 'Tidak Hadir').length;
+
+  document.getElementById('totalPresent').textContent = present;
+  document.getElementById('totalAbsent').textContent = absent;
+
+  document.getElementById('studentList').innerHTML =
+    students.map((name,i) => {
+      const r = getRecord(date,selectedClass,name);
+      const safeName = name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+      return `
+      <tr class="border-b hover:bg-blue-50">
+        <td class="p-4">${i+1}</td>
+        <td class="p-4 font-semibold whitespace-nowrap">${escapeHTML(name)}</td>
+        <td class="p-4 whitespace-nowrap">
+          <div class="font-medium">${escapeHTML(r.time)}</div>
+          <button onclick="setStatus('${safeName}','Hadir')"
+            class="text-xs text-blue-600 underline mt-1">
+            Isi jam otomatis
+          </button>
+        </td>
+        <td class="p-4">
+          <div class="flex gap-1">
+            <button onclick="setStatus('${safeName}','Hadir')"
+              class="px-3 py-2 rounded-lg text-xs font-bold ${
+                r.status==='Hadir'?'bg-green-500 text-white':'bg-green-100 text-green-700'
+              }">Hadir</button>
+            <button onclick="setStatus('${safeName}','Tidak Hadir')"
+              class="px-3 py-2 rounded-lg text-xs font-bold ${
+                r.status==='Tidak Hadir'?'bg-red-500 text-white':'bg-red-100 text-red-700'
+              }">Tidak</button>
+          </div>
+        </td>
+        <td class="p-4">
+          <input value="${escapeHTML(r.note)}"
+            onchange="setRecord('${safeName}','note',this.value)"
+            placeholder="Keterangan..."
+            class="border rounded-lg p-2 w-32 md:w-40">
+        </td>
+      </tr>`;
+    }).join('') || `
+      <tr><td colspan="5" class="p-8 text-center text-slate-400">
+        Belum ada siswa di kelas ini.
+      </td></tr>`;
+
+  renderClassTabs();
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;',
+    '"':'&quot;', "'":'&#39;'
+  }[c]));
+}
+
+function renderClassTabs() {
+  const tabs = document.getElementById('classTabs');
+  tabs.innerHTML = Object.keys(data.classes).map(cls => `
+    <button onclick="selectClass('${cls.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"
+      class="px-5 py-3 rounded-xl font-semibold ${
+        selectedClass===cls?'active-tab':'bg-white text-slate-600'
+      }">${escapeHTML(cls)}</button>
+  `).join('') || '<p class="text-slate-400">Belum ada kelas.</p>';
+}
+
+function selectClass(cls) {
+  selectedClass = cls;
+  renderStudents();
+}
+
+function showPage(page) {
+  ['attendance','classes','export'].forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('hidden',p!==page);
+    document.getElementById('nav-'+p).className =
+      p===page
+      ? 'active-tab px-5 py-3 rounded-xl font-semibold'
+      : 'bg-white px-5 py-3 rounded-xl font-semibold';
+  });
+
+  if (page==='classes') renderManagement();
+  if (page==='export') renderExportOptions();
+}
+
+function addClass() {
+  const name = document.getElementById('newClass').value.trim();
+  if (!name) return alert('Masukkan nama kelas.');
+  if (data.classes[name]) return alert('Kelas sudah tersedia.');
+
+  data.classes[name] = [];
+  selectedClass = name;
+  document.getElementById('newClass').value = '';
+  saveData();
+  renderManagement();
+  renderStudents();
+  renderExportOptions();
+}
+
+function deleteClass(cls) {
+  if (!confirm('Hapus kelas '+cls+' beserta data absensinya?')) return;
+
+  delete data.classes[cls];
+
+  Object.keys(data.attendance).forEach(date => {
+    delete data.attendance[date][cls];
+  });
+
+  selectedClass = Object.keys(data.classes)[0] || '';
+  managingClass = '';
+  saveData();
+  renderManagement();
+  renderStudents();
+  renderExportOptions();
+}
+
+function renderManagement() {
+  const container = document.getElementById('classManagement');
+
+  container.innerHTML = Object.keys(data.classes).map(cls => `
+    <div class="flex justify-between items-center border-b py-4 gap-3">
+      <div>
+        <p class="font-bold">${escapeHTML(cls)}</p>
+        <p class="text-sm text-slate-400">${data.classes[cls].length} siswa</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="manageStudents('${cls.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"
+          class="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg text-sm">Kelola Siswa</button>
+        <button onclick="deleteClass('${cls.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"
+          class="bg-red-100 text-red-600 px-3 py-2 rounded-lg text-sm">Hapus</button>
+      </div>
+    </div>
+  `).join('') || '<p class="text-slate-400">Belum ada kelas.</p>';
+}
+
+function manageStudents(cls) {
+  managingClass = cls;
+  document.getElementById('studentManager').classList.remove('hidden');
+  document.getElementById('managerTitle').textContent =
+    'Daftar Siswa - '+cls;
+  renderManagedStudents();
+}
+
+function renderManagedStudents() {
+  document.getElementById('managedStudents').innerHTML =
+    data.classes[managingClass].map((name,i) => `
+      <div class="flex justify-between items-center border-b py-3">
+        <span>${i+1}. ${escapeHTML(name)}</span>
+        <button onclick="deleteStudent(${i})"
+          class="text-red-500 text-sm">Hapus</button>
+      </div>
+    `).join('') || '<p class="text-slate-400">Belum ada siswa.</p>';
+}
+
+function addStudent() {
+  const input = document.getElementById('newStudent');
+  const name = input.value.trim();
+
+  if (!name) return alert('Masukkan nama siswa.');
+  if (data.classes[managingClass].includes(name))
+    return alert('Nama siswa sudah ada.');
+
+  data.classes[managingClass].push(name);
+  input.value = '';
+  saveData();
+  renderManagedStudents();
+  renderManagement();
+  renderStudents();
+}
+
+function deleteStudent(index) {
+  const name = data.classes[managingClass][index];
+
+  if (!confirm('Hapus siswa '+name+'?')) return;
+
+  data.classes[managingClass].splice(index,1);
+
+  Object.values(data.attendance).forEach(date => {
+    if (date[managingClass]) delete date[managingClass][name];
+  });
+
+  saveData();
+  renderManagedStudents();
+  renderManagement();
+  renderStudents();
+}
+
+function renderExportOptions() {
+  const select = document.getElementById('exportClass');
+  const previous = select.value;
+
+  select.innerHTML = '<option value="all">Semua Kelas</option>' +
+    Object.keys(data.classes).map(cls =>
+      `<option value="${escapeHTML(cls)}">${escapeHTML(cls)}</option>`
+    ).join('');
+
+  if ([...select.options].some(o=>o.value===previous))
+    select.value = previous;
+}
+
+function exportCSV() {
+  const date = document.getElementById('exportDate').value;
+  const cls = document.getElementById('exportClass').value;
+
+  if (!date) return alert('Pilih tanggal terlebih dahulu.');
+
+  const rows = [
+    ['Nama Siswa','Kelas','Tanggal','Jam','Status','Keterangan']
+  ];
+
+  Object.entries(data.classes).forEach(([className,students]) => {
+    if (cls!=='all' && cls!==className) return;
+
+    students.forEach(name => {
+      const r = getRecord(date,className,name);
+      rows.push([
+        name,className,date,r.time,r.status,r.note
+      ]);
+    });
+  });
+
+  const csv = '\uFEFF' + rows.map(row =>
+    row.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(';')
+  ).join('\r\n');
+
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+
+  a.href = url;
+  a.download = `Absensi_${date}.csv`;
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
+
+saveData();
+renderStudents();
+renderManagement();
+renderExportOptions();
+</script>
+</body>
+</html>
